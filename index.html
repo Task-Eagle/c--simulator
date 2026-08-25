@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ Virtual Code Runner & Terminal Environment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono-code { font-family: 'Fira Code', monospace; }
+        .editor-line-number { user-select: none; }
+        /* Custom scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .crt-glow { box-shadow: inset 0 0 10px rgba(34, 197, 94, 0.15); }
+    </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden bg-slate-950 text-slate-200">
+
+    <!-- Top Navigation Header -->
+    <header class="h-14 border-b border-slate-800 bg-slate-900/80 backdrop-blur px-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold font-mono-code text-sm">
+                C++
+            </div>
+            <div>
+                <h1 class="font-semibold text-sm sm:text-base text-slate-100 flex items-center gap-2">
+                    C++ Virtual Runtime
+                    <span class="text-xs font-normal px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">Clang Front-End Simulator</span>
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2 sm:space-x-3">
+            <!-- Preset Code Selector -->
+            <select id="presetSelector" onchange="loadPreset(this.value)" class="bg-slate-800 text-xs sm:text-sm text-slate-300 border border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500">
+                <option value="calculator">Preset: Infinite Smart Calculator</option>
+                <option value="fibonacci">Preset: Fibonacci Sequence</option>
+                <option value="guessing">Preset: Number Guessing Game</option>
+                <option value="factorial">Preset: Factorial Loop</option>
+            </select>
+
+            <!-- Action Buttons -->
+            <button id="runBtn" onclick="runCppCode()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs sm:text-sm px-3.5 py-1.5 rounded-lg transition-all shadow-lg shadow-emerald-900/30">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"></path></svg>
+                <span>Run</span>
+            </button>
+            
+            <button id="stopBtn" onclick="stopExecution()" disabled class="flex items-center gap-1.5 bg-rose-600/50 text-rose-200 font-medium text-xs sm:text-sm px-3 py-1.5 rounded-lg opacity-50 cursor-not-allowed transition-all">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"></path></svg>
+                <span>Stop</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Split View -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+        
+        <!-- Code Editor Panel (Left) -->
+        <section class="w-full md:w-1/2 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 bg-slate-900/50">
+            <!-- Editor Header -->
+            <div class="h-9 bg-slate-900/90 border-b border-slate-800 px-4 flex items-center justify-between text-xs text-slate-400 font-mono-code shrink-0">
+                <div class="flex items-center gap-2">
+                    <svg class="w-3.5 h-3.5 text-blue-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 0v12h8V4H6z" clip-rule="evenodd"></path></svg>
+                    <span>main.cpp</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="editorStats" class="text-slate-500">ISO C++17</span>
+                    <button onclick="clearEditor()" class="hover:text-slate-200 transition">Clear</button>
+                </div>
+            </div>
+
+            <!-- Editor Input Area -->
+            <div class="flex-1 flex relative overflow-hidden font-mono-code text-sm">
+                <!-- Line Numbers Container -->
+                <div id="lineNumbers" class="w-10 py-3 bg-slate-950/60 text-slate-600 text-right pr-2 select-none shrink-0 border-r border-slate-800/60 leading-6 text-xs">
+                    1
+                </div>
+                <!-- Textarea Code Input -->
+                <textarea id="codeEditor" spellcheck="false" class="flex-1 bg-transparent text-slate-100 p-3 outline-none resize-none leading-6 w-full whitespace-pre font-mono-code border-none focus:ring-0" placeholder="// Type your C++ code here..."></textarea>
+            </div>
+        </section>
+
+        <!-- Output & Debug Panel (Right) -->
+        <section class="w-full md:w-1/2 flex flex-col bg-slate-950 overflow-hidden">
+            <!-- Terminal Header Tabs -->
+            <div class="h-9 bg-slate-900/90 border-b border-slate-800 px-3 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-1 text-xs">
+                    <button id="tabTerminalBtn" onclick="switchTab('terminal')" class="px-3 py-1 rounded-md bg-slate-800 text-slate-100 font-medium transition">
+                        Standard Terminal
+                    </button>
+                    <button id="tabMemoryBtn" onclick="switchTab('memory')" class="px-3 py-1 rounded-md text-slate-400 hover:text-slate-200 transition">
+                        Memory Stack
+                    </button>
+                    <button id="tabAstBtn" onclick="switchTab('ast')" class="px-3 py-1 rounded-md text-slate-400 hover:text-slate-200 transition">
+                        Clang AST
+                    </button>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="clearTerminal()" title="Clear Console" class="text-xs text-slate-400 hover:text-slate-200 px-2 py-1 rounded bg-slate-800/50 hover:bg-slate-800 transition">
+                        Clear Console
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab View 1: Terminal -->
+            <div id="terminalTab" class="flex-1 flex flex-col p-3 bg-black font-mono-code text-sm crt-glow overflow-hidden relative">
+                <div id="terminalOutput" class="flex-1 overflow-y-auto space-y-1 text-slate-300 whitespace-pre-wrap break-words leading-relaxed">
+                    <div class="text-slate-500 italic">[C++ Virtual Terminal Initialized - Press 'Run' to execute code]</div>
+                </div>
+
+                <!-- Input prompt form for std::cin -->
+                <div id="inputPromptContainer" class="hidden mt-2 pt-2 border-t border-slate-800/80 flex items-center gap-2">
+                    <span class="text-emerald-400 font-bold">&gt;</span>
+                    <input type="text" id="terminalInput" autocomplete="off" class="flex-1 bg-slate-900 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded outline-none focus:border-emerald-400 font-mono-code text-sm" placeholder="Waiting for std::cin input... (press Enter)">
+                    <button onclick="submitTerminalInput()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1 rounded font-sans transition">Submit</button>
+                </div>
+            </div>
+
+            <!-- Tab View 2: Memory Inspector -->
+            <div id="memoryTab" class="hidden flex-1 p-4 overflow-y-auto font-mono-code text-xs bg-slate-950">
+                <h3 class="text-slate-400 text-sm font-semibold mb-3 font-sans flex items-center gap-2">
+                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    Stack Memory Frame (main)
+                </h3>
+                <div class="border border-slate-800 rounded-lg overflow-hidden bg-slate-900/60">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-800/80 text-slate-400 border-b border-slate-800">
+                                <th class="p-2.5 font-medium">Variable Name</th>
+                                <th class="p-2.5 font-medium">Data Type</th>
+                                <th class="p-2.5 font-medium">Value</th>
+                                <th class="p-2.5 font-medium">Memory Address (Simulated)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="memoryTableBody" class="divide-y divide-slate-800/50 text-slate-300">
+                            <tr>
+                                <td colspan="4" class="p-4 text-center text-slate-500 italic font-sans">No active memory frame. Run code to inspect variables.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab View 3: AST Visualizer -->
+            <div id="astTab" class="hidden flex-1 p-4 overflow-y-auto font-mono-code text-xs bg-slate-950">
+                <h3 class="text-slate-400 text-sm font-semibold mb-2 font-sans">Clang Abstract Syntax Tree (AST) Inspection</h3>
+                <pre id="astOutput" class="bg-slate-900/80 p-3 rounded-lg border border-slate-800 text-blue-300 leading-relaxed overflow-x-auto">Run code to generate AST representation...</pre>
+            </div>
+
+            <!-- Status bar footer -->
+            <div class="h-7 bg-slate-900 border-t border-slate-800 px-3 flex items-center justify-between text-xs text-slate-500 font-mono-code shrink-0">
+                <div id="statusIndicator" class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span>Status: Idle</span>
+                </div>
+                <div id="executionMetrics">Time: 0ms</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Preset C++ Programs
+        const PRESETS = {
+            calculator: `#include <iostream>
+
+int main() {
+    double firstNumber;
+    double secondNumber;
+    double result;
+    char operation;
+
+    // Variable to control whether the loop keeps running
+    char userChoice = 'y';
+
+    std::cout << "=== Infinite Smart Calculator ===\\n\\n";
+
+    // The loop keeps repeating as long as the userChoice is 'y' or 'Y'
+    while (userChoice == 'y' || userChoice == 'Y') {
+        
+        std::cout << "\\n-----------------------------------\\n";
+        // 1. Get the first number
+        std::cout << "Enter the first number: ";
+        std::cin >> firstNumber;
+
+        // 2. Get the mathematical operation
+        std::cout << "Enter an operator (+, -, *, /): ";
+        std::cin >> operation;
+
+        // 3. Get the second number
+        std::cout << "Enter the second number: ";
+        std::cin >> secondNumber;
+
+        // 4. Math Logic using IF statements
+        if (operation == '+') {
+            result = firstNumber + secondNumber;
+            std::cout << "\\nResult: " << firstNumber << " + " << secondNumber << " = " << result << "\\n";
+        }
+        else if (operation == '-') {
+            result = firstNumber - secondNumber;
+            std::cout << "\\nResult: " << firstNumber << " - " << secondNumber << " = " << result << "\\n";
+        }
+        else if (operation == '*') {
+            result = firstNumber * secondNumber;
+            std::cout << "\\nResult: " << firstNumber << " * " << secondNumber << " = " << result << "\\n";
+        }
+        else if (operation == '/') {
+            if (secondNumber == 0) {
+                std::cout << "\\nError: You cannot divide a number by zero!\\n";
+            }
+            else {
+                result = firstNumber / secondNumber;
+                std::cout << "\\nResult: " << firstNumber << " / " << secondNumber << " = " << result << "\\n";
+            }
+        }
+        else {
+            std::cout << "\\nError: Invalid operator entered!\\n";
+        }
+
+        // --- Exit Option ---
+        std::cout << "Would you like to calculate another number? (y/n): ";
+        std::cin >> userChoice;
+    }
+
+    std::cout << "\\nThankyou for using the calculator. Bye!\\n";
+    return 0;
+}`,
+            fibonacci: `#include <iostream>
+
+int main() {
+    int count;
+    std::cout << "=== Fibonacci Sequence Generator ===\\n";
+    std::cout << "Enter how many terms you want to generate: ";
+    std::cin >> count;
+
+    int t1 = 0;
+    int t2 = 1;
+    int nextTerm = 0;
+
+    std::cout << "\\nFibonacci Series: ";
+
+    for (int i = 1; i <= count; i++) {
+        if (i == 1) {
+            std::cout << t1 << " ";
+            continue;
+        }
+        if (i == 2) {
+            std::cout << t2 << " ";
+            continue;
+        }
+        nextTerm = t1 + t2;
+        t1 = t2;
+        t2 = nextTerm;
+        
+        std::cout << nextTerm << " ";
+    }
+    std::cout << "\\n\\nDone generating series!\\n";
+    return 0;
+}`,
+            guessing: `#include <iostream>
+
+int main() {
+    int secret = 7;
+    int guess = 0;
+    int attempts = 0;
+
+    std::cout << "=== Number Guessing Game ===\\n";
+    std::cout << "Guess the secret number between 1 and 10!\\n\\n";
+
+    while (guess != secret) {
+        std::cout << "Enter your guess: ";
+        std::cin >> guess;
+        attempts = attempts + 1;
+
+        if (guess < secret) {
+            std::cout << "Too low! Try higher.\\n";
+        } else if (guess > secret) {
+            std::cout << "Too high! Try lower.\\n";
+        } else {
+            std::cout << "\\nCongratulations! You guessed it in " << attempts << " attempts!\\n";
+        }
+    }
+    return 0;
+}`,
+            factorial: `#include <iostream>
+
+int main() {
+    int num;
+    double factorial = 1;
+
+    std::cout << "Enter a positive integer: ";
+    std::cin >> num;
+
+    if (num < 0) {
+        std::cout << "Error! Factorial of a negative number doesn't exist.\\n";
+    } else {
+        for (int i = 1; i <= num; ++i) {
+            factorial = factorial * i;
+        }
+        std::cout << "Factorial of " << num << " = " << factorial << "\\n";
+    }
+
+    return 0;
+}`
+        };
+
+        // DOM Element References
+        const codeEditor = document.getElementById('codeEditor');
+        const lineNumbers = document.getElementById('lineNumbers');
+        const terminalOutput = document.getElementById('terminalOutput');
+        const inputPromptContainer = document.getElementById('inputPromptContainer');
+        const terminalInput = document.getElementById('terminalInput');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const executionMetrics = document.getElementById('executionMetrics');
+        const runBtn = document.getElementById('runBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const memoryTableBody = document.getElementById('memoryTableBody');
+        const astOutput = document.getElementById('astOutput');
+
+        // Interpreter State
+        let isRunning = false;
+        let pendingInputResolve = null;
+
+        // Update line numbers on input or scroll
+        function updateLineNumbers() {
+            const lines = codeEditor.value.split('\n').length;
+            let nums = '';
+            for (let i = 1; i <= lines; i++) {
+                nums += i + '<br>';
+            }
+            lineNumbers.innerHTML = nums;
+        }
+
+        codeEditor.addEventListener('input', updateLineNumbers);
+        codeEditor.addEventListener('scroll', () => {
+            lineNumbers.scrollTop = codeEditor.scrollTop;
+        });
+
+        // Tab Switching Logic
+        function switchTab(tabName) {
+            const tabs = ['terminal', 'memory', 'ast'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}Btn`);
+                const content = document.getElementById(`${t}Tab`);
+                if (t === tabName) {
+                    btn.className = "px-3 py-1 rounded-md bg-slate-800 text-slate-100 font-medium transition";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "px-3 py-1 rounded-md text-slate-400 hover:text-slate-200 transition";
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        function loadPreset(presetKey) {
+            if (PRESETS[presetKey]) {
+                codeEditor.value = PRESETS[presetKey];
+                updateLineNumbers();
+            }
+        }
+
+        function clearEditor() {
+            codeEditor.value = '';
+            updateLineNumbers();
+        }
+
+        function clearTerminal() {
+            terminalOutput.innerHTML = '<div class="text-slate-500 italic">[Terminal Cleared]</div>';
+        }
+
+        function printToTerminal(text, colorClass = "text-slate-200") {
+            const span = document.createElement('span');
+            span.className = colorClass;
+            span.textContent = text;
+            terminalOutput.appendChild(span);
+            terminalOutput.scrollTop = terminalOutput.scrollHeight;
+        }
+
+        // Handle std::cin user input promise
+        function requestCinInput() {
+            return new Promise((resolve) => {
+                inputPromptContainer.classList.remove('hidden');
+                terminalInput.value = '';
+                terminalInput.focus();
+                pendingInputResolve = resolve;
+            });
+        }
+
+        function submitTerminalInput() {
+            if (pendingInputResolve) {
+                const val = terminalInput.value;
+                printToTerminal(val + '\n', 'text-emerald-400 font-bold');
+                inputPromptContainer.classList.add('hidden');
+                const resolve = pendingInputResolve;
+                pendingInputResolve = null;
+                resolve(val);
+            }
+        }
+
+        terminalInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                submitTerminalInput();
+            }
+        });
+
+        // C++ Lexer
+        function tokenizeCpp(source) {
+            const tokens = [];
+            let cursor = 0;
+            const len = source.length;
+
+            while (cursor < len) {
+                let char = source[cursor];
+
+                // Skip Whitespace
+                if (/\s/.test(char)) {
+                    cursor++;
+                    continue;
+                }
+
+                // Skip Single Line Comment
+                if (char === '/' && source[cursor + 1] === '/') {
+                    cursor += 2;
+                    while (cursor < len && source[cursor] !== '\n') cursor++;
+                    continue;
+                }
+
+                // Skip Multi Line Comment
+                if (char === '/' && source[cursor + 1] === '*') {
+                    cursor += 2;
+                    while (cursor < len && !(source[cursor] === '*' && source[cursor + 1] === '/')) cursor++;
+                    cursor += 2;
+                    continue;
+                }
+
+                // String Literals
+                if (char === '"') {
+                    let strVal = '';
+                    cursor++;
+                    while (cursor < len && source[cursor] !== '"') {
+                        if (source[cursor] === '\\' && source[cursor + 1] === 'n') {
+                            strVal += '\n';
+                            cursor += 2;
+                        } else {
+                            strVal += source[cursor];
+                            cursor++;
+                        }
+                    }
+                    cursor++; // skip closing quote
+                    tokens.push({ type: 'STRING', value: strVal });
+                    continue;
+                }
+
+                // Character Literals
+                if (char === "'") {
+                    cursor++;
+                    let charVal = source[cursor];
+                    cursor++;
+                    cursor++; // skip closing quote
+                    tokens.push({ type: 'CHAR', value: charVal });
+                    continue;
+                }
+
+                // Numbers
+                if (/[0-9]/.test(char)) {
+                    let numStr = '';
+                    while (cursor < len && /[0-9\.]/.test(source[cursor])) {
+                        numStr += source[cursor];
+                        cursor++;
+                    }
+                    tokens.push({ type: 'NUMBER', value: parseFloat(numStr) });
+                    continue;
+                }
+
+                // Identifiers & Keywords
+                if (/[a-zA-Z_]/.test(char)) {
+                    let idStr = '';
+                    while (cursor < len && /[a-zA-Z0-9_]/.test(source[cursor])) {
+                        idStr += source[cursor];
+                        cursor++;
+                    }
+                    tokens.push({ type: 'IDENTIFIER', value: idStr });
+                    continue;
+                }
+
+                // Two Character Operators
+                const nextTwo = source.slice(cursor, cursor + 2);
+                if (['<<', '>>', '==', '!=', '<=', '>=', '&&', '||', '++', '--'].includes(nextTwo)) {
+                    tokens.push({ type: 'OPERATOR', value: nextTwo });
+                    cursor += 2;
+                    continue;
+                }
+
+                // Single Character Operators and Punctuation
+                if (['+', '-', '*', '/', '%', '=', '<', '>', '!', ';', '(', ')', '{', '}', ',', ':'].includes(char)) {
+                    tokens.push({ type: 'PUNCT', value: char });
+                    cursor++;
+                    continue;
+                }
+
+                cursor++;
+            }
+
+            tokens.push({ type: 'EOF', value: '' });
+            return tokens;
+        }
+
+        // Lightweight AST Parser for C++ subset
+        class CppParser {
+            constructor(tokens) {
+                this.tokens = tokens;
+                this.pos = 0;
+            }
+
+            peek() {
+                return this.tokens[this.pos] || { type: 'EOF', value: '' };
+            }
+
+            consume() {
+                return this.tokens[this.pos++];
+            }
+
+            match(val) {
+                if (this.peek().value === val) {
+                    return this.consume();
+                }
+                return null;
+            }
+
+            parseProgram() {
+                const body = [];
+                while (this.peek().type !== 'EOF') {
+                    // Ignore #include and using
+                    if (this.peek().value === 'include' || this.peek().value === '#') {
+                        while (this.peek().type !== 'EOF' && this.peek().value !== '\n' && !this.peek().value.includes('iostream')) {
+                            this.consume();
+                        }
+                        if (this.peek().value === 'iostream') this.consume();
+                        if (this.peek().value === '>') this.consume();
+                        continue;
+                    }
+                    
+                    if (this.peek().value === 'using') {
+                        while (this.peek().value !== ';') this.consume();
+                        this.consume(); // ';'
+                        continue;
+                    }
+
+                    // Look for int main()
+                    if (this.peek().value === 'int' && this.tokens[this.pos + 1]?.value === 'main') {
+                        body.push(this.parseFunction());
+                    } else {
+                        this.consume();
+                    }
+                }
+                return { type: 'Program', body };
+            }
+
+            parseFunction() {
+                this.consume(); // 'int'
+                this.consume(); // 'main'
+                this.match('(');
+                this.match(')');
+                return {
+                    type: 'FunctionDecl',
+                    name: 'main',
+                    body: this.parseBlock()
+                };
+            }
+
+            parseBlock() {
+                this.match('{');
+                const statements = [];
+                while (this.peek().value !== '}' && this.peek().type !== 'EOF') {
+                    statements.push(this.parseStatement());
+                }
+                this.match('}');
+                return { type: 'BlockStatement', statements };
+            }
+
+            parseStatement() {
+                const token = this.peek();
+
+                // Control Flow Statements
+                if (token.value === 'if') {
+                    return this.parseIfStatement();
+                }
+                if (token.value === 'while') {
+                    return this.parseWhileStatement();
+                }
+                if (token.value === 'for') {
+                    return this.parseForStatement();
+                }
+                if (token.value === 'return') {
+                    this.consume();
+                    const expr = this.parseExpression();
+                    this.match(';');
+                    return { type: 'ReturnStatement', argument: expr };
+                }
+
+                // std::cout or std::cin stream expressions
+                if (token.value === 'std' || token.value === 'cout' || token.value === 'cin') {
+                    return this.parseStreamStatement();
+                }
+
+                // Variable Declarations (int, double, float, char, std::string)
+                if (['int', 'double', 'float', 'char', 'string', 'bool'].includes(token.value)) {
+                    return this.parseVarDeclaration();
+                }
+
+                // Expression or Assignment Statement
+                const expr = this.parseExpression();
+                this.match(';');
+                return { type: 'ExpressionStatement', expression: expr };
+            }
+
+            parseVarDeclaration() {
+                const typeToken = this.consume(); // type
+                const nameToken = this.consume(); // var name
+                let init = null;
+
+                if (this.match('=')) {
+                    init = this.parseExpression();
+                }
+
+                this.match(';');
+                return {
+                    type: 'VariableDecl',
+                    varType: typeToken.value,
+                    name: nameToken.value,
+                    init: init
+                };
+            }
+
+            parseStreamStatement() {
+                if (this.peek().value === 'std') {
+                    this.consume(); // std
+                    this.match(':');
+                    this.match(':');
+                }
+
+                const streamType = this.consume().value; // cout or cin
+                const chain = [];
+
+                if (streamType === 'cout') {
+                    while (this.match('<<')) {
+                        chain.push(this.parseExpression());
+                    }
+                } else if (streamType === 'cin') {
+                    while (this.match('>>')) {
+                        const target = this.consume().value;
+                        chain.push(target);
+                    }
+                }
+
+                this.match(';');
+                return {
+                    type: 'StreamStatement',
+                    stream: streamType,
+                    chain: chain
+                };
+            }
+
+            parseIfStatement() {
+                this.consume(); // 'if'
+                this.match('(');
+                const test = this.parseExpression();
+                this.match(')');
+
+                let consequent;
+                if (this.peek().value === '{') {
+                    consequent = this.parseBlock();
+                } else {
+                    consequent = { type: 'BlockStatement', statements: [this.parseStatement()] };
+                }
+
+                let alternate = null;
+                if (this.peek().value === 'else') {
+                    this.consume();
+                    if (this.peek().value === 'if') {
+                        alternate = this.parseIfStatement();
+                    } else if (this.peek().value === '{') {
+                        alternate = this.parseBlock();
+                    } else {
+                        alternate = { type: 'BlockStatement', statements: [this.parseStatement()] };
+                    }
+                }
+
+                return { type: 'IfStatement', test, consequent, alternate };
+            }
+
+            parseWhileStatement() {
+                this.consume(); // 'while'
+                this.match('(');
+                const test = this.parseExpression();
+                this.match(')');
+                
+                let body;
+                if (this.peek().value === '{') {
+                    body = this.parseBlock();
+                } else {
+                    body = { type: 'BlockStatement', statements: [this.parseStatement()] };
+                }
+
+                return { type: 'WhileStatement', test, body };
+            }
+
+            parseForStatement() {
+                this.consume(); // 'for'
+                this.match('(');
+                const init = this.parseVarDeclaration();
+                const test = this.parseExpression();
+                this.match(';');
+                const update = this.parseExpression();
+                this.match(')');
+
+                let body;
+                if (this.peek().value === '{') {
+                    body = this.parseBlock();
+                } else {
+                    body = { type: 'BlockStatement', statements: [this.parseStatement()] };
+                }
+
+                return { type: 'ForStatement', init, test, update, body };
+            }
+
+            // Binary Operator Expression Parsing (Precedence)
+            parseExpression() {
+                return this.parseLogical();
+            }
+
+            parseLogical() {
+                let left = this.parseEquality();
+                while (['&&', '||'].includes(this.peek().value)) {
+                    const op = this.consume().value;
+                    const right = this.parseEquality();
+                    left = { type: 'BinaryExpr', op, left, right };
+                }
+                return left;
+            }
+
+            parseEquality() {
+                let left = this.parseRelational();
+                while (['==', '!='].includes(this.peek().value)) {
+                    const op = this.consume().value;
+                    const right = this.parseRelational();
+                    left = { type: 'BinaryExpr', op, left, right };
+                }
+                return left;
+            }
+
+            parseRelational() {
+                let left = this.parseAdditive();
+                while (['<', '>', '<=', '>='].includes(this.peek().value)) {
+                    const op = this.consume().value;
+                    const right = this.parseAdditive();
+                    left = { type: 'BinaryExpr', op, left, right };
+                }
+                return left;
+            }
+
+            parseAdditive() {
+                let left = this.parseMultiplicative();
+                while (['+', '-'].includes(this.peek().value)) {
+                    const op = this.consume().value;
+                    const right = this.parseMultiplicative();
+                    left = { type: 'BinaryExpr', op, left, right };
+                }
+                return left;
+            }
+
+            parseMultiplicative() {
+                let left = this.parsePrimary();
+                while (['*', '/', '%'].includes(this.peek().value)) {
+                    const op = this.consume().value;
+                    const right = this.parsePrimary();
+                    left = { type: 'BinaryExpr', op, left, right };
+                }
+                return left;
+            }
+
+            parsePrimary() {
+                const token = this.peek();
+
+                // std::endl or std::cout modifiers
+                if (token.value === 'std') {
+                    this.consume();
+                    if (this.peek().value === ':') this.consume();
+                    if (this.peek().value === ':') this.consume();
+                    const val = this.consume().value;
+                    if (val === 'endl') return { type: 'Literal', value: '\n' };
+                }
+
+                if (token.value === 'endl') {
+                    this.consume();
+                    return { type: 'Literal', value: '\n' };
+                }
+
+                if (token.type === 'NUMBER' || token.type === 'STRING' || token.type === 'CHAR') {
+                    this.consume();
+                    return { type: 'Literal', value: token.value };
+                }
+
+                if (token.type === 'IDENTIFIER') {
+                    const name = this.consume().value;
+                    // Check for assignment var = expr
+                    if (this.match('=')) {
+                        const val = this.parseExpression();
+                        return { type: 'AssignmentExpr', name, right: val };
+                    }
+                    if (this.match('++')) {
+                        return { type: 'UnaryExpr', op: '++', name };
+                    }
+                    if (this.match('--')) {
+                        return { type: 'UnaryExpr', op: '--', name };
+                    }
+                    return { type: 'Identifier', name };
+                }
+
+                if (this.match('(')) {
+                    const expr = this.parseExpression();
+                    this.match(')');
+                    return expr;
+                }
+
+                this.consume();
+                return { type: 'Literal', value: 0 };
+            }
+        }
+
+        // Virtual C++ Interpreter / Engine
+        class CppInterpreter {
+            constructor() {
+                this.variables = {}; // Store { type, value, address }
+                this.baseAddr = 0x7ffd000;
+            }
+
+            updateMemoryUI() {
+                memoryTableBody.innerHTML = '';
+                const keys = Object.keys(this.variables);
+                
+                if (keys.length === 0) {
+                    memoryTableBody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-500 italic font-sans">No active variables in stack.</td></tr>';
+                    return;
+                }
+
+                keys.forEach(key => {
+                    const info = this.variables[key];
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-800/40 transition-colors";
+                    tr.innerHTML = `
+                        <td class="p-2.5 font-bold text-blue-400">${key}</td>
+                        <td class="p-2.5 text-slate-400">${info.type}</td>
+                        <td class="p-2.5 text-emerald-300">${typeof info.value === 'string' ? JSON.stringify(info.value) : info.value}</td>
+                        <td class="p-2.5 text-slate-500">0x${info.addr.toString(16)}</td>
+                    `;
+                    memoryTableBody.appendChild(tr);
+                });
+            }
+
+            async evalExpr(node) {
+                if (!node) return null;
+
+                if (node.type === 'Literal') {
+                    return node.value;
+                }
+
+                if (node.type === 'Identifier') {
+                    if (this.variables[node.name] !== undefined) {
+                        return this.variables[node.name].value;
+                    }
+                    throw new Error(`Undeclared identifier '${node.name}'`);
+                }
+
+                if (node.type === 'AssignmentExpr') {
+                    const val = await this.evalExpr(node.right);
+                    if (this.variables[node.name] !== undefined) {
+                        // Cast based on variable type
+                        const type = this.variables[node.name].type;
+                        let castedVal = val;
+                        if (type === 'int') castedVal = parseInt(val) || 0;
+                        if (type === 'double' || type === 'float') castedVal = parseFloat(val) || 0.0;
+                        if (type === 'char') castedVal = String(val)[0] || '\0';
+
+                        this.variables[node.name].value = castedVal;
+                        this.updateMemoryUI();
+                        return castedVal;
+                    } else {
+                        throw new Error(`Variable '${node.name}' assigned before declaration.`);
+                    }
+                }
+
+                if (node.type === 'UnaryExpr') {
+                    if (this.variables[node.name]) {
+                        if (node.op === '++') this.variables[node.name].value++;
+                        if (node.op === '--') this.variables[node.name].value--;
+                        this.updateMemoryUI();
+                        return this.variables[node.name].value;
+                    }
+                }
+
+                if (node.type === 'BinaryExpr') {
+                    const left = await this.evalExpr(node.left);
+                    const right = await this.evalExpr(node.right);
+
+                    switch (node.op) {
+                        case '+': return left + right;
+                        case '-': return left - right;
+                        case '*': return left * right;
+                        case '/': return right === 0 ? 0 : left / right;
+                        case '%': return left % right;
+                        case '==': return left == right;
+                        case '!=': return left != right;
+                        case '<': return left < right;
+                        case '>': return left > right;
+                        case '<=': return left <= right;
+                        case '>=': return left >= right;
+                        case '&&': return Boolean(left) && Boolean(right);
+                        case '||': return Boolean(left) || Boolean(right);
+                    }
+                }
+
+                return null;
+            }
+
+            async executeStatement(stmt) {
+                if (!isRunning) return;
+
+                if (stmt.type === 'VariableDecl') {
+                    let initVal = stmt.init ? await this.evalExpr(stmt.init) : (stmt.varType === 'char' ? 'y' : 0);
+                    this.baseAddr += 4;
+                    this.variables[stmt.name] = {
+                        type: stmt.varType,
+                        value: initVal,
+                        addr: this.baseAddr
+                    };
+                    this.updateMemoryUI();
+                }
+
+                else if (stmt.type === 'StreamStatement') {
+                    if (stmt.stream === 'cout') {
+                        for (let exprNode of stmt.chain) {
+                            const val = await this.evalExpr(exprNode);
+                            printToTerminal(String(val));
+                        }
+                    } else if (stmt.stream === 'cin') {
+                        for (let varName of stmt.chain) {
+                            const rawInput = await requestCinInput();
+                            if (this.variables[varName]) {
+                                const type = this.variables[varName].type;
+                                let parsed = rawInput;
+                                if (type === 'int') parsed = parseInt(rawInput) || 0;
+                                else if (type === 'double' || type === 'float') parsed = parseFloat(rawInput) || 0.0;
+                                else if (type === 'char') parsed = rawInput.trim()[0] || '\0';
+
+                                this.variables[varName].value = parsed;
+                                this.updateMemoryUI();
+                            }
+                        }
+                    }
+                }
+
+                else if (stmt.type === 'ExpressionStatement') {
+                    await this.evalExpr(stmt.expression);
+                }
+
+                else if (stmt.type === 'IfStatement') {
+                    const cond = await this.evalExpr(stmt.test);
+                    if (cond) {
+                        await this.executeBlock(stmt.consequent);
+                    } else if (stmt.alternate) {
+                        if (stmt.alternate.type === 'IfStatement') {
+                            await this.executeStatement(stmt.alternate);
+                        } else {
+                            await this.executeBlock(stmt.alternate);
+                        }
+                    }
+                }
+
+                else if (stmt.type === 'WhileStatement') {
+                    while (isRunning && await this.evalExpr(stmt.test)) {
+                        await this.executeBlock(stmt.body);
+                    }
+                }
+
+                else if (stmt.type === 'ForStatement') {
+                    if (stmt.init) await this.executeStatement(stmt.init);
+                    while (isRunning && await this.evalExpr(stmt.test)) {
+                        await this.executeBlock(stmt.body);
+                        if (stmt.update) await this.evalExpr(stmt.update);
+                    }
+                }
+            }
+
+            async executeBlock(blockNode) {
+                if (!blockNode || !blockNode.statements) return;
+                for (let stmt of blockNode.statements) {
+                    if (!isRunning) break;
+                    await this.executeStatement(stmt);
+                }
+            }
+
+            async run(ast) {
+                this.variables = {};
+                this.updateMemoryUI();
+                const mainFunc = ast.body.find(b => b.type === 'FunctionDecl' && b.name === 'main');
+                if (!mainFunc) {
+                    throw new Error("No 'main()' function found in source code.");
+                }
+                await this.executeBlock(mainFunc.body);
+            }
+        }
+
+        // Execution Orchestration
+        async function runCppCode() {
+            if (isRunning) return;
+
+            isRunning = true;
+            runBtn.disabled = true;
+            runBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            stopBtn.disabled = false;
+            stopBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            statusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Status: Executing...</span>';
+            
+            terminalOutput.innerHTML = '';
+            printToTerminal("[Compiling code with Clang Wasm simulator...]\n", 'text-blue-400 font-semibold');
+
+            const startTime = performance.now();
+
+            try {
+                // Step 1: Lexical Analysis
+                const tokens = tokenizeCpp(codeEditor.value);
+
+                // Step 2: Parsing
+                const parser = new CppParser(tokens);
+                const ast = parser.parseProgram();
+
+                // Render AST Preview
+                astOutput.textContent = JSON.stringify(ast, null, 2);
+
+                printToTerminal("[Compilation successful! Running binary...]\n\n", 'text-emerald-400 font-semibold');
+
+                // Step 3: Execution
+                const interpreter = new CppInterpreter();
+                await interpreter.run(ast);
+
+                const endTime = performance.now();
+                executionMetrics.textContent = `Time: ${(endTime - startTime).toFixed(1)}ms`;
+                printToTerminal("\n\n[Process exited with code 0]", 'text-slate-500 italic');
+            } catch (err) {
+                printToTerminal(`\n\n[Compilation/Runtime Error]: ${err.message}\n`, 'text-rose-400 font-bold');
+                statusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Status: Error</span>';
+            } finally {
+                stopExecution();
+            }
+        }
+
+        function stopExecution() {
+            isRunning = false;
+            runBtn.disabled = false;
+            runBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            stopBtn.disabled = true;
+            stopBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            inputPromptContainer.classList.add('hidden');
+            
+            if (pendingInputResolve) {
+                pendingInputResolve("");
+                pendingInputResolve = null;
+            }
+
+            statusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-500"></span><span>Status: Idle</span>';
+        }
+
+        // Initialize with default preset
+        window.onload = function() {
+            loadPreset('calculator');
+        };
+    </script>
+</body>
+</html>
